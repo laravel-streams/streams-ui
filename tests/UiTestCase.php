@@ -30,6 +30,8 @@ abstract class UiTestCase extends TestCase
             \BladeUI\Icons\BladeIconsServiceProvider::class,
             \BladeUI\Heroicons\BladeHeroiconsServiceProvider::class,
             \Livewire\LivewireServiceProvider::class,
+            \BladeUI\Icons\BladeIconsServiceProvider::class,
+            \BladeUI\Heroicons\BladeHeroiconsServiceProvider::class,
             \Streams\Ui\UiServiceProvider::class,
         ];
     }
