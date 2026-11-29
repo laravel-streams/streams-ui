@@ -22,10 +22,13 @@
 
 </script>
 
-{{-- Optional live-update helpers. Guarded: no-ops when Echo or Alpine are absent. --}}
+{{-- Optional live-update helpers. Guarded: no-ops when the files are absent. --}}
 <script>
-{!! file_get_contents(__DIR__.'/../../../js/refresh-on.js') !!}
-{!! file_get_contents(__DIR__.'/../../../js/log-tail.js') !!}
+@foreach (['js/refresh-on.js', 'js/log-tail.js'] as $helper)
+    @php($helper = \Streams\Ui\UiServiceProvider::resourcePath($helper))
+    @if ($helper){!! file_get_contents($helper) !!}
+    @endif
+@endforeach
 </script>
 
 {!! Includes::render('assets') !!}

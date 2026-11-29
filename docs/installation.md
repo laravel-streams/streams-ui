@@ -54,6 +54,10 @@ php artisan vendor:publish --tag=ui --provider="Streams\Ui\UiServiceProvider"
 
 Package views use the `ui::` namespace. Assets register via `Assets::addPath('ui', ...)`.
 
+Publishing is optional. Every view a panel page needs ships inside the package,
+so a fresh app renders pages before any `vendor:publish` run — the `ui` tag is
+only for overriding markup.
+
 ## Middleware
 
 UI registers middleware alias `panel` → `Streams\Ui\Http\Middleware\SetUpPanel`. Panel routes apply `panel:{id}` automatically.

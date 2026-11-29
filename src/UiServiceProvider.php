@@ -37,6 +37,20 @@ class UiServiceProvider extends ServiceProvider
         ];
     }
 
+    /**
+     * Absolute path inside this package's resources/ directory.
+     *
+     * Views must not reach for package files with __DIR__ relative paths: a
+     * Blade view is compiled into storage/framework/views, so __DIR__ inside a
+     * view resolves to the compiled-view directory, not the package.
+     */
+    public static function resourcePath(string $path = ''): ?string
+    {
+        $file = realpath(__DIR__.'/../resources'.($path ? '/'.ltrim($path, '/') : ''));
+
+        return $file === false ? null : $file;
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(

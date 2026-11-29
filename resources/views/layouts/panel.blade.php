@@ -27,8 +27,14 @@ View::share('topNavigation', $topNavigation = false);
 
     </div>
 
-    <x-ui::modals />
-    <x-ui::messages />
+    {{--
+        Modals and messages render inside the page view (x-ui::page), not here.
+        They call back into the Livewire component with $this, which is only
+        bound while the component's own view renders. Rendering them from a
+        page layout — done after the component view, by Livewire's
+        SupportPageComponents — dies with "Using $this when not in object
+        context" and 500s every panel page.
+    --}}
 
     @include('ui::layouts.partials.assets')
 
