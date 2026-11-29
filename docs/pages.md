@@ -61,13 +61,14 @@ Register on the panel:
 Panel::make('admin')->pages([DashboardPage::class]);
 ```
 
-To take over the markup instead, point `$view` at a view you own. Package views
-live under the `ui::livewire.*` namespace — `ui::pages.*` no longer exists.
+To take over the markup instead, point `$view` at a view you own. Keep it in
+your own namespace; `ui::` belongs to the package, whose views live under
+`ui::livewire.*` (`ui::pages.*` no longer exists).
 
 ```php
 class DashboardPage extends PanelPage
 {
-    protected static string $view = 'ui::livewire.pages.dashboard';
+    protected static string $view = 'livewire.pages.dashboard';
 }
 ```
 
