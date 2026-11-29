@@ -53,15 +53,85 @@ class PanelPageDefaultViewTest extends UiTestCase
         );
     }
 
+    /**
+     * Every view the `ui` publish tag lands under views/vendor/ui sits in a
+     * SUBDIRECTORY (the tag maps resources/views/ -> that path and preserves
+     * structure; the package ships zero top-level .blade.php), so a top-level
+     * glob sees nothing whether or not views were published. Observe the
+     * directory recursively instead, otherwise this premise guard reports
+     * success in exactly the published state it exists to exclude.
+     */
+    private function publishedUiViews(): array
+    {
+        $directory = resource_path('views/vendor/ui');
+
+        if (! is_dir($directory)) {
+            return [];
+        }
+
+        $published = [];
+
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($files as $file) {
+            if ($file->isFile() && str_ends_with($file->getFilename(), '.blade.php')) {
+                $published[] = str_replace($directory.DIRECTORY_SEPARATOR, '', $file->getPathname());
+            }
+        }
+
+        sort($published);
+
+        return $published;
+    }
+
     /** @test */
     public function the_app_has_no_published_ui_views()
     {
         // Premise for the rendering tests below: nothing has been published,
         // which is exactly the state of a freshly onboarded app.
+        $published = $this->publishedUiViews();
+
         $this->assertEmpty(
-            glob(resource_path('views/vendor/ui/*.blade.php')) ?: [],
-            'This suite must prove rendering with no published views.'
+            $published,
+            'This suite must prove rendering with no published views, but '
+            .count($published).' view(s) are published under '
+            .'resources/views/vendor/ui (first: '.($published[0] ?? '-').'). '
+            .'Delete that directory to restore the fresh-app state this suite asserts.'
         );
+    }
+
+    /** @test */
+    public function the_ui_namespace_resolves_to_the_package_not_a_published_copy()
+    {
+        // The published directory is only preferred because
+        // ServiceProvider::loadViewsFrom() prepends it to the namespace hints
+        // when it exists at boot. Assert the hints actually point at the
+        // package, so the rendering tests below cannot silently be reading an
+        // app copy. getHints() takes no argument on this Laravel version.
+        $packageViews = realpath(__DIR__.'/../../../resources/views');
+
+        $hints = app('view')->getFinder()->getHints()['ui'] ?? [];
+
+        // Asserted first so a missing namespace cannot pass this test by the
+        // loop below never running.
+        $this->assertNotEmpty($hints, 'The ui view namespace is not registered at all.');
+
+        foreach ($hints as $hint) {
+            $resolved = realpath($hint);
+
+            $this->assertNotNull(
+                $resolved,
+                'The ui namespace hint ['.$hint.'] does not exist on disk.'
+            );
+
+            $this->assertSame(
+                $packageViews,
+                $resolved,
+                'The ui namespace must resolve from the package, not a published app copy.'
+            );
+        }
     }
 
     /** @test */
