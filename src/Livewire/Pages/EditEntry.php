@@ -18,7 +18,7 @@ class EditEntry extends PanelPage
 
     protected ?string $statePath = 'data';
 
-    protected static string $view = 'ui::pages.edit-entry';
+    protected static string $view = 'ui::livewire.pages.edit-entry';
 
     public function form(Form $table): Form
     {

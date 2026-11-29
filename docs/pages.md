@@ -35,13 +35,23 @@ Each page sets `protected static string $resource = PostResource::class`.
 
 ## Custom pages
 
-Extend `Streams\Ui\Livewire\Pages\PanelPage` for standalone screens:
+A page extends `Streams\Ui\Livewire\Pages\PanelPage` and composes its screen
+through `getComponents()` — it declares no view of its own. The component view
+ships inside the package, so this renders in a freshly onboarded app without
+`vendor:publish --tag=ui`:
 
 ```php
 class DashboardPage extends PanelPage
 {
-    protected static string $view = 'ui::pages.dashboard';
     protected static ?string $navigationLabel = 'Dashboard';
+
+    public function getComponents(): array
+    {
+        return [
+            Heading::make('Dashboard')->priority('h1'),
+            Card::make()->components([...]),
+        ];
+    }
 }
 ```
 
@@ -49,6 +59,16 @@ Register on the panel:
 
 ```php
 Panel::make('admin')->pages([DashboardPage::class]);
+```
+
+To take over the markup instead, point `$view` at a view you own. Package views
+live under the `ui::livewire.*` namespace — `ui::pages.*` no longer exists.
+
+```php
+class DashboardPage extends PanelPage
+{
+    protected static string $view = 'ui::livewire.pages.dashboard';
+}
 ```
 
 ## Related

@@ -16,7 +16,7 @@ class CreateEntry extends PanelPage
 
     public ?string $previousUrl = null;
 
-    protected static string $view = 'ui::pages.create-entry';
+    protected static string $view = 'ui::livewire.pages.create-entry';
 
     public function form(Form $table): Form
     {

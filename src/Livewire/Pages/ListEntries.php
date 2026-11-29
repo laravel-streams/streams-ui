@@ -9,7 +9,7 @@ class ListEntries extends PanelPage
 {
     use InteractsWithTable;
 
-    protected static string $view = 'ui::pages.list-entries';
+    protected static string $view = 'ui::livewire.pages.list-entries';
 
     public function table(Table $table): Table
     {
