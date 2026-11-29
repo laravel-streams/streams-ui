@@ -37,8 +37,7 @@ Each page sets `protected static string $resource = PostResource::class`.
 
 A page extends `Streams\Ui\Livewire\Pages\PanelPage` and composes its screen
 through `getComponents()` — it declares no view of its own. The component view
-ships inside the package, so this renders in a freshly onboarded app without
-`vendor:publish --tag=ui`:
+ships inside the package, so this needs no `vendor:publish --tag=ui` run:
 
 ```php
 class DashboardPage extends PanelPage
@@ -54,6 +53,10 @@ class DashboardPage extends PanelPage
     }
 }
 ```
+
+The app still needs its own asset build (`npm install && npm run build`): the panel
+layout calls `@vite(['resources/js/app.js'])`, and with no manifest every panel page
+returns HTTP 500 whatever views are published. See [Installation](/docs/ui/installation).
 
 Register on the panel:
 
