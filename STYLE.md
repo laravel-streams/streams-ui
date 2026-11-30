@@ -33,8 +33,13 @@ status: ready                           # draft | review | ready | deprecated
   The order readers see on the site is decided by `docs/nav.json` in streams.dev, not here.
 - `status` here is an **editorial** value. `implemented`, `partial` and `planned` are claims
   about shipped behaviour backed by a `proof` row in the site's `docs/registry.json`, and the
-  site's own content test only accepts those three for package pages. Do not invent them in
-  this repo — that mapping is the site's to make (tracked separately), not a value to guess.
+  site's content test accepts **only** those three (plus a `tracking_task` id whenever the
+  status is not `implemented`). Do not invent them in this repo — that mapping is the site's
+  to make, and guessing it would publish an unverified proof claim.
+- **Known open gap, measured on `e61626be`:** all 22 pages here say `status: ready`, so every
+  one of them fails the site's schema test on that single axis. Nothing in `docs/` can be
+  published as-is until the two vocabularies are reconciled; this suite enforces the rules
+  this repository *can* decide for itself, and no more than that.
 - `tracking_task` and `editorial_status` are site-only. `category`, `group` and `sort_order`
   are hub-only. None of them belong on a page in this folder.
 

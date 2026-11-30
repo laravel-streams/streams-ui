@@ -12,9 +12,17 @@ use Symfony\Component\Yaml\Yaml;
  * Three pages shipped with no frontmatter at all and a `# H1` in the body, which the
  * site's own content test rejects on arrival; nothing in this repo could catch it
  * because nothing here looked at docs/ before. Style rules are in STYLE.md; the
- * assertions below mirror streams.dev's tests/Feature/DocsContentTest.php so a page
- * that passes here cannot fail there. Site-only keys (tracking_task, editorial_status)
- * are deliberately NOT required — see STYLE.md.
+ * structural assertions below mirror streams.dev's tests/Feature/DocsContentTest.php
+ * (frontmatter keys, unique titles, no body H1, fenced languages, root-relative links),
+ * so those failures now surface here instead of on the site.
+ *
+ * It does NOT close the one gap this package cannot close alone, measured rather than
+ * assumed: the site's STATUSES is ['implemented', 'partial', 'planned'] and requires a
+ * `tracking_task` alongside it, while all 22 pages here say `status: ready`. Running the
+ * site's own assertions over this corpus fails all 22 pages on that one axis (before this
+ * change: the same 19, plus 3 pages with no frontmatter at all). No page in this folder can
+ * be published as-is until that mapping is decided — see STYLE.md. Site-only keys
+ * (tracking_task, editorial_status) are deliberately NOT required here.
  */
 class DocsContentTest extends TestCase
 {
