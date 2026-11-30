@@ -1,6 +1,15 @@
-# RelationInput
+---
+title: RelationInput
+nav_title: RelationInput
+description: 'The async searchable RelationInput picker for related records, including create-on-type.'
+section: packages
+package: ui
+order: 210
+tags: [ui, relation, input]
+status: ready
+---
 
-Async searchable picker for related records.
+Search related records instead of rendering every option in a select.
 
 ```php
 use Streams\Ui\Builders\Inputs\RelationInput;

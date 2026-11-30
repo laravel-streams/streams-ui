@@ -1,6 +1,15 @@
-# Live updates
+---
+title: 'Live updates'
+nav_title: 'Live updates'
+description: 'refreshOn and LogTail — broadcast refresh, polling fallback, and a capped log tail.'
+section: packages
+package: ui
+order: 200
+tags: [ui, live, updates]
+status: ready
+---
 
-Both features are optional. Nothing breaks when Laravel Echo is absent.
+The `refreshOn` and `LogTail` features are optional. Nothing breaks when Laravel Echo is absent.
 
 ## refreshOn
 

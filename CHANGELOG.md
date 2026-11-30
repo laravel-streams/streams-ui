@@ -4,6 +4,7 @@
 
 ### Added
 
+- Docs contract: `STYLE.md` states the frontmatter schema and page rules for `docs/`, and `tests/Docs/DocsContentTest.php` enforces them (eight shared keys, no body `# H1`, a language on every fence, root-relative links, unique `order`/`title`). Three pages — `live-updates`, `relation-input`, `tables-and-modal-forms` — shipped with no frontmatter at all and an H1 in the body, which the site's content lint rejects on arrival.
 - Modal root and backdrop hooks (`data-ui-modal-root`, `data-ui-modal-backdrop`), unsaved-change guard with Keep editing / Discard, and history: opening pushes one entry and Back closes the dialog without leaving the page.
 
 ### Fixed
