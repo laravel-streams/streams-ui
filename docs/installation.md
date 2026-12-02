@@ -56,24 +56,29 @@ first lines import Tailwind:
 
 That entry has to be the one your bundle actually loads, so reference it the way a default
 Laravel app does: `resources/js/app.js` imports it, and `vite.config.js` lists
-`resources/js/app.js` as an input.
+`resources/js/app.js` as an input. Both are written out in full below.
 
-Then add the package to the `content` array in your app's `tailwind.config.js`, so the scan
-sees the templates the classes are written in:
+Then point your app's `tailwind.config.js` at the package preset, and keep a `content` array of
+your own so the scan still sees your templates and the package's:
 
 ```js
 module.exports = {
+    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
     content: [
         './resources/**/*.blade.php',
         './resources/**/*.js',
         './vendor/streams/ui/**/*.blade.php',
     ],
-    plugins: [
-        require('@tailwindcss/forms'),
-        require('@tailwindcss/typography'),
-    ],
 }
 ```
+
+The preset is `tailwind.preset.js` in this repository, and Composer installs it at that path. It
+carries the panel's color palettes and the `@tailwindcss/forms` and `@tailwindcss/typography`
+plugins, so your config does not list them again. Because the preset requires both plugins, they
+have to resolve from your app's `node_modules`:
+`npm install -D @tailwindcss/forms @tailwindcss/typography`. Drop the preset and the panel still
+builds, but `primary`, `secondary`, and the rest of the panel palette are undefined and the page
+renders in default Tailwind grays. See [Theming](/docs/ui/theming) for what those palettes are.
 
 `./vendor/streams/ui/**/*.blade.php` is the line panel styling depends on. Without it the
 build still succeeds, `public/build/manifest.json` is still written, and panel pages still
@@ -81,6 +86,33 @@ return **HTTP 200** — but they render without styling, because Tailwind never 
 names to generate them. Re-run `npm run build` after a `composer update` that changes the
 package's views, since a fresh copy of the templates can introduce classes your last build
 does not contain.
+
+Those two references are short enough to write out. `resources/js/app.js` imports the CSS entry:
+
+```js
+import '../css/app.css';
+```
+
+and `vite.config.js` lists that file as an input, with the package's templates in `refresh` so an
+edited template reloads the panel in development:
+
+```js
+import { defineConfig } from 'vite'
+import laravel from 'laravel-vite-plugin'
+
+export default defineConfig({
+    plugins: [
+        laravel({
+            input: ['resources/js/app.js'],
+            refresh: [
+                './resources/views/**/*.blade.php',
+                './vendor/streams/ui/**/*.blade.php',
+            ],
+        }),
+    ],
+    build: { manifest: 'manifest.json' },
+})
+```
 
 ### The package's own SCSS is legacy
 
@@ -90,9 +122,22 @@ styled. It is **not** the supported path for applications: those files are built
 development, their CSS is hand-written rather than generated from your app's markup, and
 publishing views does not copy them into your app. Build the Tailwind entry above instead.
 
-A fresh install through the Streams SDK may write `resources/css/app.css` and
-`tailwind.config.js` for you. That scaffolding is the SDK project's responsibility; this page
-only states what those files must contain for a panel to render styled.
+### What the SDK emits
+
+A fresh application created through the Streams SDK already carries the four files this section
+asks for. The SDK writes them:
+
+| File | What the SDK puts in it |
+|------|-------------------------|
+| `resources/css/app.css` | the three `@tailwind` directives, as its first lines |
+| `resources/js/app.js` | `import '../css/app.css';` |
+| `tailwind.config.js` | `presets: [require('./vendor/streams/ui/tailwind.preset.js')]` and the `content` array |
+| `vite.config.js` | `input: ['resources/js/app.js']` and the `./vendor/streams/ui/**/*.blade.php` refresh path |
+
+Writing those four files is the SDK's responsibility, not this package's. Streams UI ships the
+preset and the Blade templates that preset scans, and does not write into your app's build. If you
+are not starting from an SDK application, create the four files yourself: the snippets above are
+the whole of what each one has to contain.
 
 ## Register a panel
 
