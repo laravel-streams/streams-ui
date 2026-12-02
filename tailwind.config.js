@@ -1,9 +1,6 @@
 module.exports = {
+    presets: [require('./tailwind.preset.js')],
     content: [
         './resources/**/*.blade.php',
-    ],
-    plugins: [
-        require('@tailwindcss/forms'),
-        require('@tailwindcss/typography'),
     ],
 }

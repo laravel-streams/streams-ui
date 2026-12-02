@@ -1,7 +1,7 @@
-import forms from '@tailwindcss/forms'
-import typography from '@tailwindcss/typography'
+const forms = require('@tailwindcss/forms')
+const typography = require('@tailwindcss/typography')
 
-export default {
+module.exports = {
     content: ['./vendor/ui/**/*.blade.php'],
     theme: {
         extend: {
