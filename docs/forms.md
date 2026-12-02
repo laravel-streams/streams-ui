@@ -24,19 +24,21 @@ Resource pages call `Resource::form($form)` from `CreateEntry` and `EditEntry`.
 
 ## Schema API
 
-Use `->components()` (not `schema()`):
+Use `->components()` (not `schema()`). Inputs go in the array directly:
 
 ```php
 public static function form(Form $form): Form
 {
     return $form->components([
-        Field::make('title')
-            ->input(TextInput::make('title')->required()),
-        Field::make('body')
-            ->input(TextareaInput::make('body')),
+        TextInput::make('title')->required(),
+        TextareaInput::make('body'),
     ]);
 }
 ```
+
+Each input carries its own label and help text (`->label()`, `->helpText()`).
+`Field` is a layout element and has no `input()` method, so do not wrap inputs
+in it here.
 
 ## State
 
