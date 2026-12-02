@@ -6,7 +6,7 @@
 @break
 @case('error')
 <div class="flex-shrink-0">
-    <x-heroicon-o-exclamation-circle class="h-6 w-6 text-red-400" />
+    <x-heroicon-o-exclamation-circle class="h-6 w-6 text-danger-400" />
 </div>
 @break
 @case('success')
@@ -21,12 +21,12 @@
 @break
 @case('danger')
 <div class="flex-shrink-0">
-    <x-heroicon-o-exclamation-triangle class="h-6 w-6 text-red-400" />
+    <x-heroicon-o-exclamation-triangle class="h-6 w-6 text-danger-400" />
 </div>
 @break
 @case('important')
 <div class="flex-shrink-0">
-    <x-heroicon-o-exclamation-triangle class="h-6 w-6 text-red-400" />
+    <x-heroicon-o-exclamation-triangle class="h-6 w-6 text-danger-400" />
 </div>
 @break
 @endswitch

@@ -19,7 +19,7 @@
                     <div class="relative z-10 flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-blue-100"
                         @switch($item['type'] ?? 'default')
                             @case('attendance')
-                                border-red-500 bg-red-50
+                                border-danger-500 bg-danger-50
                                 @break
                             @case('role')
                                 border-purple-500 bg-purple-50
@@ -36,7 +36,7 @@
                         @else
                             <span class="w-2 h-2 rounded-full
                                 @switch($item['type'] ?? 'default')
-                                    @case('attendance') bg-red-500 @break
+                                    @case('attendance') bg-danger-500 @break
                                     @case('role') bg-purple-500 @break
                                     @case('project') bg-green-500 @break
                                     @default bg-blue-500
