@@ -3,9 +3,7 @@
 namespace Streams\Ui\Tests\Feature;
 
 use SplFileInfo;
-use ReflectionClass;
 use FilesystemIterator;
-use Streams\Ui\Colors\Color;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Streams\Ui\Tests\UiTestCase;
@@ -20,12 +18,51 @@ use Streams\Ui\Tests\UiTestCase;
  * This test closes that from the view side. It reads the colour utilities out
  * of `resources/views/`, reads `theme.extend.colors` out of the preset with
  * node the same way Tailwind reads it, and asserts every family a view uses is
- * defined. A family is allowed from either source of truth: the preset, or
- * Tailwind's default palette, which the preset extends rather than replaces and
- * which this package mirrors in {@see Color}.
+ * one the preset defines. The preset is the only general allowance: a family it
+ * does not carry fails the suite, naming the family and the view.
+ *
+ * Five views predate that rule and reach for Tailwind's default palette —
+ * {@see DEFAULT_PALETTE_USAGE}. That list is a ceiling, not a licence: it pins
+ * the family to the views that already use it, so a default palette colour in
+ * any other view fails the same way an undefined one does.
  */
 class TailwindPresetColorsTest extends UiTestCase
 {
+    /**
+     * The default palette families the views are allowed to keep using, each
+     * pinned to the views that use it today.
+     *
+     * These five predate the rule and no preset family carries their hue at the
+     * step the view asks for, so they stay for now. The list is a ceiling: a
+     * family here is still not allowed in a view it is not listed against, and a
+     * default palette family that is not here at all fails the suite. Dropping a
+     * view's usage is a step towards an empty list; nothing here is a licence to
+     * reach for a colour the preset does not generate.
+     *
+     * @var array<string, list<string>>
+     */
+    private const DEFAULT_PALETTE_USAGE = [
+        'blue' => [
+            'resources/views/builders/action-card.blade.php',
+            'resources/views/builders/time-line.blade.php',
+            'resources/views/components/messages/icon.blade.php',
+        ],
+        'green' => [
+            'resources/views/builders/time-line.blade.php',
+            'resources/views/components/messages/icon.blade.php',
+        ],
+        'indigo' => [
+            'resources/views/components/inputs/file.blade.php',
+            'resources/views/components/messages/index.blade.php',
+        ],
+        'purple' => [
+            'resources/views/builders/time-line.blade.php',
+        ],
+        'yellow' => [
+            'resources/views/components/messages/icon.blade.php',
+        ],
+    ];
+
     /**
      * The utility prefixes that take a colour.
      *
@@ -110,9 +147,16 @@ class TailwindPresetColorsTest extends UiTestCase
         $this->assertGreaterThan(10, $files->count(), 'The scan read too few views to be the whole tree.');
 
         $this->assertArrayHasKey('gray', $used, 'The views use gray utilities but the scan did not report the family.');
+
+        // The scan is not limited to the families the preset defines, which is
+        // what lets it read a default palette family a view should not use.
+        $this->assertArrayHasKey('indigo', $used, 'The views use indigo utilities but the scan did not report the family.');
     }
 
     /**
+     * Every family a view uses is one of the preset's eleven, or a grandfathered
+     * default palette family used only in the views it is pinned to.
+     *
      * @test
      */
     public function every_colour_family_a_view_uses_is_defined_by_the_preset()
@@ -121,22 +165,64 @@ class TailwindPresetColorsTest extends UiTestCase
 
         $this->assertNotEmpty($used, 'No colour utility was found under resources/views — the scan is broken.');
 
-        $defined = array_merge($this->presetColourFamilies(), $this->defaultColourFamilies());
+        $defined = $this->presetColourFamilies();
 
-        $this->assertNotEmpty($defined, 'Nothing defines a colour family.');
+        $this->assertNotEmpty($defined, 'The preset defines no colour family.');
 
-        $missing = collect($used)
+        $undefined = collect($used)
             ->filter(fn (array $views, string $family) => ! in_array($family, $defined))
+            ->reject(fn (array $views, string $family) => $this->usageIsWithinTheCeiling($family, $views))
             ->map(fn (array $views, string $family) => '- '.$family.' (used in '.implode(', ', array_slice($views, 0, 5)).')')
             ->values()
             ->all();
 
         $this->assertSame(
             [],
-            $missing,
-            'These colour families are used by a view but no preset defines them, so Tailwind emits no '
-                ."rule and the view renders without its colour:\n".implode("\n", $missing)
+            $undefined,
+            'tailwind.preset.js does not define these colour families, so Tailwind emits no rule and the view '
+                ."renders without its colour. Use a preset family, or add the family to the preset:\n"
+                .implode("\n", $undefined)
         );
+    }
+
+    /**
+     * A family outside the preset is only tolerated in the views it is pinned
+     * to, so the default palette usage can only shrink.
+     *
+     * @test
+     */
+    public function the_default_palette_usage_does_not_grow()
+    {
+        $used = $this->colourFamiliesUsedInViews();
+
+        $beyond = collect(self::DEFAULT_PALETTE_USAGE)
+            ->filter(fn (array $views, string $family) => isset($used[$family]))
+            ->flatMap(function (array $pinned, string $family) use ($used) {
+                $extra = array_values(array_diff($used[$family], $pinned));
+
+                return array_map(fn (string $view) => '- '.$family.' in '.$view, $extra);
+            })
+            ->values()
+            ->all();
+
+        $this->assertSame(
+            [],
+            $beyond,
+            'These views reach for a Tailwind default palette family the preset does not define. Use a preset '
+                ."family (info, success, warning, primary, danger) instead:\n".implode("\n", $beyond)
+        );
+    }
+
+    /**
+     * Has the family stayed inside the views it is pinned to?
+     *
+     * @param  list<string>  $views
+     */
+    private function usageIsWithinTheCeiling(string $family, array $views): bool
+    {
+        $pinned = self::DEFAULT_PALETTE_USAGE[$family] ?? null;
+
+        return $pinned !== null && array_diff($views, $pinned) === [];
     }
 
     /**
@@ -152,20 +238,6 @@ class TailwindPresetColorsTest extends UiTestCase
         foreach (['custom', 'primary', 'secondary', 'danger', 'info', 'success', 'warning', 'light', 'dark', 'gray', 'red'] as $family) {
             $this->assertContains($family, $defined, "tailwind.preset.js no longer defines the {$family} family.");
         }
-    }
-
-    /**
-     * The colour families a view may use without the preset, because Tailwind's
-     * default theme already carries them. {@see Color} mirrors that palette.
-     *
-     * @return list<string>
-     */
-    private function defaultColourFamilies(): array
-    {
-        return array_map(
-            fn (string $palette) => strtolower($palette),
-            array_keys((new ReflectionClass(Color::class))->getConstants())
-        );
     }
 
     /**
