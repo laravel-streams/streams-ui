@@ -7,6 +7,7 @@ use FilesystemIterator;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Streams\Ui\Tests\UiTestCase;
+use Streams\Ui\Support\Facades\Colors;
 
 /**
  * `tailwind.preset.js` owns the project colour families — `primary`, `gray`,
@@ -76,6 +77,20 @@ class TailwindPresetColorsTest extends UiTestCase
      * @var list<int>
      */
     private const COLOR_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+
+    /**
+     * The preset families whose variables are not the panel's to set.
+     *
+     * `custom` is an alias, not a palette: `ColorManager::colorVariables()`
+     * rewrites `--custom-{step}` to `var(--{colour}-{step})` in the style
+     * attribute of the component that was given a colour of its own, so the
+     * family resolves against that colour and is never a key of
+     * `ColorManager::getColors()`. A view using it is not reaching for a
+     * variable nothing sets.
+     *
+     * @var list<string>
+     */
+    private const ALIAS_COLOUR_FAMILIES = ['custom'];
 
     /**
      * A colour utility as it sits in a class attribute: a colour prefix, the
@@ -238,6 +253,48 @@ class TailwindPresetColorsTest extends UiTestCase
         foreach (['custom', 'primary', 'secondary', 'danger', 'info', 'success', 'warning', 'light', 'dark', 'gray', 'red'] as $family) {
             $this->assertContains($family, $defined, "tailwind.preset.js no longer defines the {$family} family.");
         }
+    }
+
+    /**
+     * A family the preset defines and a view uses only colours the component if
+     * `Panel::boot()` also sets its variables at runtime, which means the family
+     * has to be one of the keys `ColorManager::getColors()` returns. The preset
+     * maps every family it carries to `--{family}-{step}` custom properties, so
+     * one the manager never sets compiles to a variable with no value behind it
+     * and the view renders without its colour.
+     *
+     * @test
+     */
+    public function every_preset_family_a_view_uses_is_set_at_runtime()
+    {
+        $defined = $this->presetColourFamilies();
+
+        $this->assertNotEmpty($defined, 'The preset defines no colour family.');
+
+        $used = $this->colourFamiliesUsedInViews();
+
+        $this->assertNotEmpty($used, 'No colour utility was found under resources/views — the scan is broken.');
+
+        $set = array_keys(Colors::getColors());
+
+        $this->assertNotEmpty($set, 'ColorManager::getColors() sets no colour family at runtime.');
+
+        $missing = collect($used)
+            ->filter(fn (array $views, string $family) => in_array($family, $defined))
+            ->reject(fn (array $views, string $family) => in_array($family, $set))
+            ->reject(fn (array $views, string $family) => in_array($family, self::ALIAS_COLOUR_FAMILIES))
+            ->map(fn (array $views, string $family) => '- '.$family.' (used in '.implode(', ', array_slice($views, 0, 5)).')')
+            ->values()
+            ->all();
+
+        $this->assertSame(
+            [],
+            $missing,
+            'tailwind.preset.js maps these colour families to CSS variables that ColorManager::getColors() never '
+                .'sets, so the variables stay empty and the view renders without its colour. Register the family '
+                .'with the Colors facade, or use one it does set ('.implode(', ', $set)."):\n"
+                .implode("\n", $missing)
+        );
     }
 
     /**
