@@ -8,3 +8,4 @@ mix-manifest.json
 composer.lock
 package-lock.json
 .claude
+/.scratch

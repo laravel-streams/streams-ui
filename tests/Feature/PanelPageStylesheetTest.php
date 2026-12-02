@@ -28,7 +28,7 @@ class PanelPageStylesheetTest extends UiTestCase
 
     protected function getEnvironmentSetUp($app): void
     {
-        $this->publicPath = sys_get_temp_dir().'/streams-ui-vite-'.bin2hex(random_bytes(8));
+        $this->publicPath = __DIR__.'/../../.scratch/streams-ui-vite-'.bin2hex(random_bytes(8));
 
         $app->usePublicPath($this->publicPath);
     }
