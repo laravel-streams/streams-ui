@@ -256,12 +256,12 @@ class TailwindPresetColorsTest extends UiTestCase
     }
 
     /**
-     * A family the preset defines and a view uses only colours the component if
-     * `Panel::boot()` also sets its variables at runtime, which means the family
-     * has to be one of the keys `ColorManager::getColors()` returns. The preset
-     * maps every family it carries to `--{family}-{step}` custom properties, so
-     * one the manager never sets compiles to a variable with no value behind it
-     * and the view renders without its colour.
+     * The preset maps every family it carries to `--{family}-{step}` custom
+     * properties, so a family a view uses only renders its colour when
+     * `Panel::boot()` also sets those variables at runtime, which means the
+     * family has to be one of the keys `ColorManager::getColors()` returns. A
+     * family the manager never sets compiles to a variable with no value behind
+     * it, and the view renders without its colour.
      *
      * @test
      */
