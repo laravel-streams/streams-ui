@@ -39,6 +39,61 @@ manifest from `public/build/manifest.json`, not Vite's default
 During development, `npm run dev` serves the assets from the Vite dev server
 instead of the manifest.
 
+### Point your CSS entry at Tailwind
+
+A built bundle is only half of it. Panel markup is styled with Tailwind utility classes
+written into the package's Blade templates, and no precompiled stylesheet ships for them: the
+classes exist in your CSS only if your own build runs Tailwind over those templates. The
+supported path for 1.0 is therefore one CSS entry that belongs to your app —
+`resources/css/app.css`, or an equivalent file imported from `resources/js/app.js` — whose
+first lines import Tailwind:
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+That entry has to be the one your bundle actually loads, so reference it the way a default
+Laravel app does: `resources/js/app.js` imports it, and `vite.config.js` lists
+`resources/js/app.js` as an input.
+
+Then add the package to the `content` array in your app's `tailwind.config.js`, so the scan
+sees the templates the classes are written in:
+
+```js
+module.exports = {
+    content: [
+        './resources/**/*.blade.php',
+        './resources/**/*.js',
+        './vendor/streams/ui/**/*.blade.php',
+    ],
+    plugins: [
+        require('@tailwindcss/forms'),
+        require('@tailwindcss/typography'),
+    ],
+}
+```
+
+`./vendor/streams/ui/**/*.blade.php` is the line panel styling depends on. Without it the
+build still succeeds, `public/build/manifest.json` is still written, and panel pages still
+return **HTTP 200** — but they render without styling, because Tailwind never saw the class
+names to generate them. Re-run `npm run build` after a `composer update` that changes the
+package's views, since a fresh copy of the templates can introduce classes your last build
+does not contain.
+
+### The package's own SCSS is legacy
+
+`resources/scss/` in this repository (`theme.scss`, `variables.scss` and the layout partials),
+together with the Laravel Mix config that compiles it, is the pre-1.0 way the panel was
+styled. It is **not** the supported path for applications: those files are built for package
+development, their CSS is hand-written rather than generated from your app's markup, and
+publishing views does not copy them into your app. Build the Tailwind entry above instead.
+
+A fresh install through the Streams SDK may write `resources/css/app.css` and
+`tailwind.config.js` for you. That scaffolding is the SDK project's responsibility; this page
+only states what those files must contain for a panel to render styled.
+
 ## Register a panel
 
 In `AppServiceProvider::boot()`:
