@@ -13,7 +13,7 @@ class UiServiceProviderTest extends UiTestCase
 
     protected function getEnvironmentSetUp($app): void
     {
-        $this->languagePath = sys_get_temp_dir().'/streams-ui-lang-'.bin2hex(random_bytes(8));
+        $this->languagePath = __DIR__.'/../.scratch/streams-ui-lang-'.bin2hex(random_bytes(8));
         $app->useLangPath($this->languagePath);
     }
 
