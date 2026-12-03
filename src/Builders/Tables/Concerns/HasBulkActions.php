@@ -6,7 +6,6 @@ use Illuminate\Support\Arr;
 use Streams\Core\Entry\Entry;
 use Streams\Ui\Builders\Actions\ActionGroup;
 use Streams\Ui\Builders\Tables\BulkActions\BulkAction;
-use Streams\Ui\Builders\Tables\BulkActions\BulkActionGroup;
 
 trait HasBulkActions
 {
@@ -54,7 +53,7 @@ trait HasBulkActions
 
     public function groupedBulkActions(array $actions): static
     {
-        $this->bulkActions([BulkActionGroup::make($actions)]);
+        $this->bulkActions($actions);
 
         return $this;
     }
@@ -66,10 +65,9 @@ trait HasBulkActions
 
     protected function mergeCachedFlatBulkActions(array $actions): void
     {
-        $this->flatBulkActions = [
-            ...$this->flatBulkActions,
-            ...$actions,
-        ];
+        foreach ($actions as $action) {
+            $this->flatBulkActions[$action->getName()] = $action;
+        }
     }
 
     public function checkIfRecordIsSelectableUsing(?\Closure $callback): static

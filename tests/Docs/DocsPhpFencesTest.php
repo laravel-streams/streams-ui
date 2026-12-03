@@ -123,24 +123,14 @@ class DocsPhpFencesTest extends TestCase
      * this set are the same, so an unlisted reference fails the suite and a listed one
      * that gets fixed fails until the entry is removed.
      *
-     * Three pages carried the broken `Field::make()->input()` form api, and this change
+     * Three pages carried the broken `Field::make()->input()` form api, and that change
      * rewrote them: docs/inputs.md (an email field is now documented as
      * TextInput::make('email')->email()), docs/form-layouts.md and docs/quick-start.md.
-     * docs/forms.md already used the real api and was not edited. This change edits no
-     * src class. The one entry below is on a page this change does not edit, so
-     * docs/bulk-actions.md stays as it is and its unprovable reference is listed here
-     * for a follow-up:
-     *
-     * - bulk-actions BulkActionGroup::make — src/Builders/Tables/BulkActions/
-     *   BulkActionGroup.php extends Streams\Ui\Builders\Actions\ActionGroup, which does
-     *   not exist in this checkout, so class_exists() raises "Class ... not found" while
-     *   autoload walks the parent. The page is showing real intent: docs/bulk-actions.md
-     *   needs BulkActionGroup (or the class that replaced it) reparented before the
-     *   example runs. Reparenting BulkActionGroup is src work for another task.
+     * docs/forms.md already used the real api and was not edited. The last entry, on
+     * docs/bulk-actions.md, is closed: Streams\Ui\Builders\Actions\ActionGroup now exists,
+     * so BulkActionGroup loads and its example proves against src/.
      */
-    protected const KNOWN_GAPS = [
-        'bulk-actions BulkActionGroup::make' => 'src/Builders/Tables/BulkActions/BulkActionGroup.php extends the missing Streams\Ui\Builders\Actions\ActionGroup, so the class cannot load',
-    ];
+    protected const KNOWN_GAPS = [];
 
     protected function docsPath(): string
     {

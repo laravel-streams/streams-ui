@@ -136,7 +136,22 @@ else
     fail 'head.blade.php links no removed stylesheet' "$dead_lines" 0
 fi
 
-# --- 6. The suite -------------------------------------------------------------
+# --- 6. No spread of flatBulkActions remains in HasBulkActions ----------------
+#
+# mergeCachedFlatBulkActions() must key by name, not spread a list; a spread
+# reappearing would put integer keys into the flat map and break
+# getBulkAction(string $name). The positive check confirms the keyed pattern is
+# in place. This supersedes a stored php -r tip check that fataled (exit 255)
+# because PHP interpolated $this in a double-quoted string outside object context.
+if grep -qF '...$this->flatBulkActions' src/Builders/Tables/Concerns/HasBulkActions.php; then
+    fail 'HasBulkActions: spread ...$this->flatBulkActions must be absent' 1 0
+elif ! grep -qF '$this->flatBulkActions[$action->getName()] = $action' src/Builders/Tables/Concerns/HasBulkActions.php; then
+    fail 'HasBulkActions: keyed assignment pattern must be present' 1 0
+else
+    pass 0 'HasBulkActions spread replaced by keyed assignment'
+fi
+
+# --- 7. The suite -------------------------------------------------------------
 #
 # Left last and not silenced: it is the slow one, and its own output is the
 # summary. `--no-coverage` keeps it off optional tooling.
