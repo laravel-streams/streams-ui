@@ -123,13 +123,13 @@ class DocsPhpFencesTest extends TestCase
      * this set are the same, so an unlisted reference fails the suite and a listed one
      * that gets fixed fails until the entry is removed.
      *
-     * Four pages carried the broken form api, and the list holds none of them: an email
-     * field is now documented the way the package really reads it on docs/inputs.md
-     * (TextInput::make('email')->email()), and the same example on docs/form-layouts.md,
-     * docs/quick-start.md and docs/forms.md names a class and methods src/ declares. The
-     * one entry below is a page no part of that repair reached: this task edits no page
-     * and no src class, so docs/bulk-actions.md stays as it is and its unprovable
-     * reference is named here instead:
+     * Three pages carried the broken `Field::make()->input()` form api, and this change
+     * rewrote them: docs/inputs.md (an email field is now documented as
+     * TextInput::make('email')->email()), docs/form-layouts.md and docs/quick-start.md.
+     * docs/forms.md already used the real api and was not edited. This change edits no
+     * src class. The one entry below is on a page this change does not edit, so
+     * docs/bulk-actions.md stays as it is and its unprovable reference is listed here
+     * for a follow-up:
      *
      * - bulk-actions BulkActionGroup::make — src/Builders/Tables/BulkActions/
      *   BulkActionGroup.php extends Streams\Ui\Builders\Actions\ActionGroup, which does
