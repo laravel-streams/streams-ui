@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use Illuminate\Support\Arr;
 use Streams\Ui\Builders\Actions\Action;
 use Illuminate\Contracts\Support\Htmlable;
+use Streams\Ui\Builders\Actions\ActionGroup;
 
 trait HasEmptyState
 {
