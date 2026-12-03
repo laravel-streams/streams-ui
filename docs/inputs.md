@@ -52,7 +52,7 @@ public static function form(Form $form): Form
 {
     return $form->components([
         TextInput::make('email')
-            ->type('email')
+            ->email()
             ->required(),
     ]);
 }
