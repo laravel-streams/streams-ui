@@ -50,8 +50,9 @@ check() {
 # --- 1. The docs Tailwind content arrays match and are not empty -------------
 #
 # docs/installation.md and docs/pages.md each carry exactly one `content: [`
-# block. They must agree line for line, indentation included, so a reader
-# copying either one gets the same scan.
+# block — the ES module array. Both files must agree line for line, indentation
+# included, so a reader copying either snippet gets the same scan whichever of
+# the two pages they are reading.
 content_block() {
     sed -n '/content: \[/,/\]/p' "$1"
 }
@@ -65,8 +66,9 @@ else
     fail 'docs content arrays are present and identical' 1 0
 fi
 
-# Each file carries exactly one such block: a second one would mean the check
-# below compares only the first match's range.
+# Each file carries exactly one such block, the ES module array: a second block
+# (a reinstated alternative module format) or none means the snippets are no
+# longer in step.
 for file in docs/installation.md docs/pages.md; do
     blocks=$(grep -c 'content: \[' "$file")
 
@@ -105,6 +107,23 @@ check 'resources/views uses no retired colour utilities' 1 \
 # --- 4. The preset still carries the project colour families -----------------
 check 'tailwind.preset.js extends theme.extend.colors.primary' 0 \
     node -e 'const p = require("./tailwind.preset.js"); if (!p.theme.extend.colors.primary) process.exit(1);'
+
+# The preset's content glob has to name the path Composer actually installs the
+# package at, which is `vendor/streams/ui/` for the `streams/ui` package. A glob
+# of `vendor/ui/` scans nothing, so an app extending the preset renders
+# unstyled panels. Matched literally with `-F` for the same reason as section 2:
+# BSD grep rejects the unescaped `**` as a repetition operand.
+check 'tailwind.preset.js content glob points at vendor/streams/ui' 0 \
+    grep -qF './vendor/streams/ui/**/*.blade.php' tailwind.preset.js
+check 'tailwind.preset.js content glob is not the old vendor/ui path' 1 \
+    grep -qF './vendor/ui/**/*.blade.php' tailwind.preset.js
+
+# The plugin requires are bare: a missing plugin package must fail the build with
+# Node's own MODULE_NOT_FOUND error instead of warning and continuing with a no-op
+# plugin, which builds an unstyled panel. The check above already evaluates the
+# preset with node, so node_modules is present whenever this file runs.
+check 'tailwind.preset.js has no plugin fallback guard' 1 \
+    grep -q 'try {' tailwind.preset.js
 
 # --- 5. Tests write nothing outside the suite, views ship no dead lines ------
 check 'the suite tests name no scratch path in the system temp dir' 1 \

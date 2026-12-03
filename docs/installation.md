@@ -62,8 +62,10 @@ Then point your app's `tailwind.config.js` at the package preset, and keep a `co
 your own so the scan still sees your templates and the package's:
 
 ```js
-module.exports = {
-    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+import preset from './vendor/streams/ui/tailwind.preset.js'
+
+export default {
+    presets: [preset],
     content: [
         './resources/**/*.blade.php',
         './resources/**/*.js',
@@ -71,6 +73,10 @@ module.exports = {
     ],
 }
 ```
+
+The snippet is an ES module, which is what a current Laravel app (with `"type": "module"` in
+`package.json`) expects; if your app's `package.json` does not set `"type": "module"`, save the
+same file as `tailwind.config.mjs`.
 
 The preset is `tailwind.preset.js` in this repository, and Composer installs it at that path. It
 carries the panel's color palettes and the `@tailwindcss/forms` and `@tailwindcss/typography`
@@ -132,7 +138,7 @@ above are the whole of what each one has to contain:
 |------|--------------------------|
 | `resources/css/app.css` | the three `@tailwind` directives, as its first lines |
 | `resources/js/app.js` | `import '../css/app.css';` |
-| `tailwind.config.js` | `presets: [require('./vendor/streams/ui/tailwind.preset.js')]` and the `content` array |
+| `tailwind.config.js` | `import preset from './vendor/streams/ui/tailwind.preset.js'` and `presets: [preset]`, plus the `content` array |
 | `vite.config.js` | `input: ['resources/js/app.js']` and the `./vendor/streams/ui/**/*.blade.php` refresh path |
 
 Writing these four files is the Streams SDK's responsibility, not this package's. Streams UI ships

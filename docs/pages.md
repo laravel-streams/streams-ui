@@ -94,14 +94,26 @@ lists as an input. Your `tailwind.config.js` then uses the preset this package s
 class names to generate them:
 
 ```js
-module.exports = {
-    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+import preset from './vendor/streams/ui/tailwind.preset.js'
+
+export default {
+    presets: [preset],
     content: [
         './resources/**/*.blade.php',
         './resources/**/*.js',
         './vendor/streams/ui/**/*.blade.php',
     ],
 }
+```
+
+The snippet is an ES module, which is what a current Laravel app (with `"type": "module"` in
+`package.json`) expects; if your app's `package.json` does not set `"type": "module"`, save the
+same file as `tailwind.config.mjs`.
+
+The preset requires two Tailwind plugins, so install them as dev dependencies:
+
+```bash
+npm install -D @tailwindcss/forms @tailwindcss/typography
 ```
 
 The preset carries the panel's color palettes and its Tailwind plugins, so do not list them again.
