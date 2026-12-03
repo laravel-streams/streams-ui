@@ -62,13 +62,26 @@ Then point your app's `tailwind.config.js` at the package preset, and keep a `co
 your own so the scan still sees your templates and the package's:
 
 ```js
-module.exports = {
-    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+import preset from './vendor/streams/ui/tailwind.preset.js'
+
+export default {
+    presets: [preset],
     content: [
         './resources/**/*.blade.php',
         './resources/**/*.js',
         './vendor/streams/ui/**/*.blade.php',
     ],
+}
+```
+
+**CommonJS alternative.** A current Laravel app sets `"type": "module"` in `package.json`, so a `.js`
+config is an ES module and `require` is undefined in it. If your app does not set
+`"type": "module"`, or you keep the file as `tailwind.config.cjs`, the CommonJS form works instead —
+the `content` array is the same as above, only the import differs:
+
+```js
+module.exports = {
+    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
 }
 ```
 
@@ -132,7 +145,7 @@ above are the whole of what each one has to contain:
 |------|--------------------------|
 | `resources/css/app.css` | the three `@tailwind` directives, as its first lines |
 | `resources/js/app.js` | `import '../css/app.css';` |
-| `tailwind.config.js` | `presets: [require('./vendor/streams/ui/tailwind.preset.js')]` and the `content` array |
+| `tailwind.config.js` | `import preset from './vendor/streams/ui/tailwind.preset.js'` and `presets: [preset]`, plus the `content` array |
 | `vite.config.js` | `input: ['resources/js/app.js']` and the `./vendor/streams/ui/**/*.blade.php` refresh path |
 
 Writing these four files is the Streams SDK's responsibility, not this package's. Streams UI ships
