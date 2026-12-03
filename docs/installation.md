@@ -77,7 +77,7 @@ carries the panel's color palettes and the `@tailwindcss/forms` and `@tailwindcs
 plugins, so your config does not list them again. Because the preset requires both plugins, they
 have to resolve from your app's `node_modules`:
 `npm install -D @tailwindcss/forms @tailwindcss/typography`. Drop the preset and the panel still
-builds, but `primary`, `secondary`, and the rest of the panel palette are undefined and the page
+builds, but `primary`, `danger`, and the rest of the panel palette are undefined and the page
 renders in default Tailwind grays. See [Theming](/docs/ui/theming) for what those palettes are.
 
 `./vendor/streams/ui/**/*.blade.php` is the line panel styling depends on. Without it the
