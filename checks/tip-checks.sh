@@ -49,9 +49,10 @@ check() {
 
 # --- 1. The docs Tailwind content arrays match and are not empty -------------
 #
-# docs/installation.md and docs/pages.md each carry exactly one `content: [`
-# block. They must agree line for line, indentation included, so a reader
-# copying either one gets the same scan.
+# docs/installation.md and docs/pages.md each carry two `content: [` blocks —
+# the ES module array and the CommonJS one. Both files must agree line for
+# line, indentation included, so a reader copying either snippet gets the same
+# scan whichever module format their app uses.
 content_block() {
     sed -n '/content: \[/,/\]/p' "$1"
 }
