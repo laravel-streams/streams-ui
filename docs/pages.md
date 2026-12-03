@@ -94,13 +94,26 @@ lists as an input. Your `tailwind.config.js` then uses the preset this package s
 class names to generate them:
 
 ```js
-module.exports = {
-    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+import preset from './vendor/streams/ui/tailwind.preset.js'
+
+export default {
+    presets: [preset],
     content: [
         './resources/**/*.blade.php',
         './resources/**/*.js',
         './vendor/streams/ui/**/*.blade.php',
     ],
+}
+```
+
+**CommonJS alternative.** A current Laravel app sets `"type": "module"` in `package.json`, so a `.js`
+config is an ES module and `require` is undefined in it. If your app does not set
+`"type": "module"`, or you keep the file as `tailwind.config.cjs`, the CommonJS form works instead —
+the `content` array is the same as above, only the import differs:
+
+```js
+module.exports = {
+    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
 }
 ```
 
