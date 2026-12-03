@@ -117,7 +117,15 @@ else
     fail 'head.blade.php links no removed stylesheet' "$dead_lines" 0
 fi
 
-# --- 6. The suite -------------------------------------------------------------
+# --- 6. No spread of flatBulkActions remains in HasBulkActions ----------------
+#
+# mergeCachedFlatBulkActions() must key by name, not spread a list; a spread
+# reappearing would put integer keys into the flat map and break
+# getBulkAction(string $name).
+check 'HasBulkActions no longer spreads flatBulkActions' 1 \
+    grep -qF '...$this->flatBulkActions' src/Builders/Tables/Concerns/HasBulkActions.php
+
+# --- 7. The suite -------------------------------------------------------------
 #
 # Left last and not silenced: it is the slow one, and its own output is the
 # summary. `--no-coverage` keeps it off optional tooling.
