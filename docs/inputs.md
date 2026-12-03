@@ -44,12 +44,13 @@ SelectInput::make('status')
 
 ## Usage in forms
 
-Wrap inputs in `Field::make()` inside form `components()`:
+Put inputs directly in the form's `components()` array. `Field` is a layout
+element for grouping and has no `input()` method, so never wrap an input in it:
 
 ```php
-Field::make('email')->input(
-    TextInput::make('email')->type('email')
-),
+TextInput::make('email')
+    ->type('email')
+    ->required(),
 ```
 
 ## Related
