@@ -35,7 +35,6 @@ namespace App\Ui\Posts;
 use Streams\Ui\Resources\Resource;
 use Streams\Ui\Builders\Forms\Form;
 use Streams\Ui\Builders\Tables\Table;
-use Streams\Ui\Builders\Forms\Layouts\Field;
 use Streams\Ui\Builders\Inputs\TextInput;
 use Streams\Ui\Builders\Inputs\TextareaInput;
 use Streams\Ui\Builders\Tables\Columns\TextColumn;
@@ -59,8 +58,8 @@ class PostResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->components([
-            Field::make('title')->input(TextInput::make('title')),
-            Field::make('body')->input(TextareaInput::make('body')),
+            TextInput::make('title')->required(),
+            TextareaInput::make('body'),
         ]);
     }
 
