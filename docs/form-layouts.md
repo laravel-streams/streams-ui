@@ -13,23 +13,27 @@ Form layouts organize inputs in the admin UI. All layouts use `::make()` and `->
 
 ## Field
 
-Wraps a single input:
+`Field` is a layout wrapper. It has no `input()` method: place inputs inside it with
+`->components([...])`.
 
 ```php
-Field::make('title')
-    ->label('Title')
-    ->input(TextInput::make('title')),
+Field::make('Title')
+    ->components([
+        TextInput::make('title'),
+    ]),
 ```
 
 Namespace: `Streams\Ui\Builders\Forms\Layouts\Field`
 
 ## Fieldset
 
-Groups related fields:
+Groups related fields. A `Field` nests inside the fieldset's own `->components([...])`:
 
 ```php
 Fieldset::make('Meta')->components([
-    Field::make('slug')->input(TextInput::make('slug')),
+    Field::make('Slug')->components([
+        TextInput::make('slug'),
+    ]),
 ]),
 ```
 
@@ -48,8 +52,12 @@ Use container builders from `Streams\Ui\Builders\Containers`:
 ```php
 Section::make('Details')->components([
     Grid::make()->columns(2)->components([
-        Field::make('first_name')->input(TextInput::make('first_name')),
-        Field::make('last_name')->input(TextInput::make('last_name')),
+        Field::make('First name')->components([
+            TextInput::make('first_name'),
+        ]),
+        Field::make('Last name')->components([
+            TextInput::make('last_name'),
+        ]),
     ]),
 ]),
 ```
