@@ -75,11 +75,59 @@ class DashboardPage extends PanelPage
 }
 ```
 
+## Panel styling
+
+Pages render through the panel layout, whose head partial calls
+`@vite(['resources/js/app.js'])`. The panel is therefore styled only by your app's **built** CSS
+entry: nothing ships a stylesheet to publish. That entry has to run Tailwind, because the panel's
+Blade templates are styled with utility classes and at minimum it needs these lines —
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+usually in `resources/css/app.css`, imported from `resources/js/app.js`, which `vite.config.js`
+lists as an input. Your `tailwind.config.js` then uses the preset this package ships, and keeps a
+`content` array that scans the package's templates — without that line Tailwind never sees the
+class names to generate them:
+
+```js
+module.exports = {
+    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+    content: [
+        './resources/**/*.blade.php',
+        './resources/**/*.js',
+        './vendor/streams/ui/**/*.blade.php',
+    ],
+}
+```
+
+The preset carries the panel's color palettes and its Tailwind plugins, so do not list them again.
+The other two lines are the ones the panel reads through: `resources/js/app.js` imports the CSS
+entry,
+
+```js
+import '../css/app.css';
+```
+
+and `vite.config.js` puts the package's templates in `refresh` so an edited template reloads the
+panel in development — `refresh: ['./vendor/streams/ui/**/*.blade.php']`.
+
+`./vendor/streams/ui/**/*.blade.php` is the line panel styling depends on. Drop it and the build
+still succeeds and pages still return HTTP 200 — unstyled. Re-run `npm run build` after a
+`composer update` that changes the package's views.
+
+See [Installation](/docs/ui/installation) for the full setup: the build step, the manifest
+location, the preset's plugin requirements, and the recommended Tailwind plugins.
+
 ## Related
 
 - [Resources](/docs/ui/resources)
 - [Routing](/docs/ui/routing)
 - [Livewire integration](/docs/ui/livewire)
+- [Installation](/docs/ui/installation)
 
 ## Read-only Display
 

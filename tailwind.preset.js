@@ -1,7 +1,30 @@
-import forms from '@tailwindcss/forms'
-import typography from '@tailwindcss/typography'
+// The preset has to load in a bare checkout, where the plugin packages are not
+// installed yet, so a missing package falls back to a no-op plugin. Anything
+// else — a broken install, a syntax error in the plugin — is a real problem
+// and is re-thrown.
+let forms
+try {
+    forms = require('@tailwindcss/forms')
+} catch (e) {
+    if (e.code !== 'MODULE_NOT_FOUND') {
+        throw e
+    }
+    console.warn('streams-ui preset: @tailwindcss/forms not found. Run: npm install -D @tailwindcss/forms')
+    forms = () => {}
+}
 
-export default {
+let typography
+try {
+    typography = require('@tailwindcss/typography')
+} catch (e) {
+    if (e.code !== 'MODULE_NOT_FOUND') {
+        throw e
+    }
+    console.warn('streams-ui preset: @tailwindcss/typography not found. Run: npm install -D @tailwindcss/typography')
+    typography = () => {}
+}
+
+module.exports = {
     content: ['./vendor/ui/**/*.blade.php'],
     theme: {
         extend: {

@@ -39,6 +39,108 @@ manifest from `public/build/manifest.json`, not Vite's default
 During development, `npm run dev` serves the assets from the Vite dev server
 instead of the manifest.
 
+### Point your CSS entry at Tailwind
+
+A built bundle is only half of it. Panel markup is styled with Tailwind utility classes
+written into the package's Blade templates, and no precompiled stylesheet ships for them: the
+classes exist in your CSS only if your own build runs Tailwind over those templates. The
+supported path for 1.0 is therefore one CSS entry that belongs to your app —
+`resources/css/app.css`, or an equivalent file imported from `resources/js/app.js` — whose
+first lines import Tailwind:
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+That entry has to be the one your bundle actually loads, so reference it the way a default
+Laravel app does: `resources/js/app.js` imports it, and `vite.config.js` lists
+`resources/js/app.js` as an input. Both are written out in full below.
+
+Then point your app's `tailwind.config.js` at the package preset, and keep a `content` array of
+your own so the scan still sees your templates and the package's:
+
+```js
+module.exports = {
+    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
+    content: [
+        './resources/**/*.blade.php',
+        './resources/**/*.js',
+        './vendor/streams/ui/**/*.blade.php',
+    ],
+}
+```
+
+The preset is `tailwind.preset.js` in this repository, and Composer installs it at that path. It
+carries the panel's color palettes and the `@tailwindcss/forms` and `@tailwindcss/typography`
+plugins, so your config does not list them again. Because the preset requires both plugins, they
+have to resolve from your app's `node_modules`:
+`npm install -D @tailwindcss/forms @tailwindcss/typography`. Drop the preset and the panel still
+builds, but `primary`, `danger`, and the rest of the panel palette are undefined and the page
+renders in default Tailwind grays. See [Theming](/docs/ui/theming) for what those palettes are.
+
+`./vendor/streams/ui/**/*.blade.php` is the line panel styling depends on. Without it the
+build still succeeds, `public/build/manifest.json` is still written, and panel pages still
+return **HTTP 200** — but they render without styling, because Tailwind never saw the class
+names to generate them. Re-run `npm run build` after a `composer update` that changes the
+package's views, since a fresh copy of the templates can introduce classes your last build
+does not contain.
+
+Those two references are short enough to write out. `resources/js/app.js` imports the CSS entry:
+
+```js
+import '../css/app.css';
+```
+
+and `vite.config.js` lists that file as an input, with the package's templates in `refresh` so an
+edited template reloads the panel in development:
+
+```js
+import { defineConfig } from 'vite'
+import laravel from 'laravel-vite-plugin'
+
+export default defineConfig({
+    plugins: [
+        laravel({
+            input: ['resources/js/app.js'],
+            refresh: [
+                './resources/views/**/*.blade.php',
+                './vendor/streams/ui/**/*.blade.php',
+            ],
+        }),
+    ],
+    build: { manifest: 'manifest.json' },
+})
+```
+
+### The package's own SCSS is legacy
+
+`resources/scss/` in this repository (`theme.scss`, `variables.scss` and the layout partials),
+together with the Laravel Mix config that compiles it, is the pre-1.0 way the panel was
+styled. It is **not** the supported path for applications: those files are built for package
+development, their CSS is hand-written rather than generated from your app's markup, and
+publishing views does not copy them into your app. Build the Tailwind entry above instead.
+
+### Files a fresh app needs
+
+Check these four files on **every** application, whether or not the Streams SDK created it: each
+one has to exist and say what the table says it must. Create any that are missing — the snippets
+above are the whole of what each one has to contain:
+
+| File | What it needs to contain |
+|------|--------------------------|
+| `resources/css/app.css` | the three `@tailwind` directives, as its first lines |
+| `resources/js/app.js` | `import '../css/app.css';` |
+| `tailwind.config.js` | `presets: [require('./vendor/streams/ui/tailwind.preset.js')]` and the `content` array |
+| `vite.config.js` | `input: ['resources/js/app.js']` and the `./vendor/streams/ui/**/*.blade.php` refresh path |
+
+Writing these four files is the Streams SDK's responsibility, not this package's. Streams UI ships
+the preset and the Blade templates that preset scans, and does not write into your app's build.
+The SDK is expected to emit them, but it does not yet: that work is tracked in
+`laravel-streams/streams-sdk#2`. Until it lands, the SDK writes none of the four, so the checklist
+above is a manual step on an SDK application just as it is on any other.
+
 ## Register a panel
 
 In `AppServiceProvider::boot()`:
