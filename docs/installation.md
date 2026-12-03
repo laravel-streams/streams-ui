@@ -122,22 +122,24 @@ styled. It is **not** the supported path for applications: those files are built
 development, their CSS is hand-written rather than generated from your app's markup, and
 publishing views does not copy them into your app. Build the Tailwind entry above instead.
 
-### What the SDK emits
+### Files a fresh app needs
 
-A fresh application created through the Streams SDK already carries the four files this section
-asks for. The SDK writes them:
+Check these four files on **every** application, whether or not the Streams SDK created it: each
+one has to exist and say what the table says it must. Create any that are missing — the snippets
+above are the whole of what each one has to contain:
 
-| File | What the SDK puts in it |
-|------|-------------------------|
+| File | What it needs to contain |
+|------|--------------------------|
 | `resources/css/app.css` | the three `@tailwind` directives, as its first lines |
 | `resources/js/app.js` | `import '../css/app.css';` |
 | `tailwind.config.js` | `presets: [require('./vendor/streams/ui/tailwind.preset.js')]` and the `content` array |
 | `vite.config.js` | `input: ['resources/js/app.js']` and the `./vendor/streams/ui/**/*.blade.php` refresh path |
 
-Writing those four files is the SDK's responsibility, not this package's. Streams UI ships the
-preset and the Blade templates that preset scans, and does not write into your app's build. If you
-are not starting from an SDK application, create the four files yourself: the snippets above are
-the whole of what each one has to contain.
+Writing these four files is the Streams SDK's responsibility, not this package's. Streams UI ships
+the preset and the Blade templates that preset scans, and does not write into your app's build.
+The SDK is expected to emit them, but it does not yet: that work is tracked in
+`laravel-streams/streams-sdk#2`. Until it lands, the SDK writes none of the four, so the checklist
+above is a manual step on an SDK application just as it is on any other.
 
 ## Register a panel
 
