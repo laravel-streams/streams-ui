@@ -48,9 +48,14 @@ Put inputs directly in the form's `components()` array. `Field` is a layout
 element for grouping and has no `input()` method, so never wrap an input in it:
 
 ```php
-TextInput::make('email')
-    ->type('email')
-    ->required(),
+public static function form(Form $form): Form
+{
+    return $form->components([
+        TextInput::make('email')
+            ->type('email')
+            ->required(),
+    ]);
+}
 ```
 
 ## Related
