@@ -25,7 +25,7 @@ try {
 }
 
 module.exports = {
-    content: ['./vendor/ui/**/*.blade.php'],
+    content: ['./vendor/streams/ui/**/*.blade.php'],
     theme: {
         extend: {
             colors: {

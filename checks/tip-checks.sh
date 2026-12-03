@@ -106,6 +106,16 @@ check 'resources/views uses no retired colour utilities' 1 \
 check 'tailwind.preset.js extends theme.extend.colors.primary' 0 \
     node -e 'const p = require("./tailwind.preset.js"); if (!p.theme.extend.colors.primary) process.exit(1);'
 
+# The preset's content glob has to name the path Composer actually installs the
+# package at, which is `vendor/streams/ui/` for the `streams/ui` package. A glob
+# of `vendor/ui/` scans nothing, so an app extending the preset renders
+# unstyled panels. Matched literally with `-F` for the same reason as section 2:
+# BSD grep rejects the unescaped `**` as a repetition operand.
+check 'tailwind.preset.js content glob points at vendor/streams/ui' 0 \
+    grep -qF './vendor/streams/ui/**/*.blade.php' tailwind.preset.js
+check 'tailwind.preset.js content glob is not the old vendor/ui path' 1 \
+    grep -qF './vendor/ui/**/*.blade.php' tailwind.preset.js
+
 # --- 5. Tests write nothing outside the suite, views ship no dead lines ------
 check 'the suite tests name no scratch path in the system temp dir' 1 \
     grep -q 'sys_get_temp_dir' tests/Feature/PanelPageStylesheetTest.php tests/UiServiceProviderTest.php
