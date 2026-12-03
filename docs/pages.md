@@ -104,6 +104,12 @@ module.exports = {
 }
 ```
 
+The preset requires two Tailwind plugins, so install them as dev dependencies:
+
+```bash
+npm install -D @tailwindcss/forms @tailwindcss/typography
+```
+
 The preset carries the panel's color palettes and its Tailwind plugins, so do not list them again.
 The other two lines are the ones the panel reads through: `resources/js/app.js` imports the CSS
 entry,
