@@ -65,15 +65,15 @@ else
     fail 'docs content arrays are present and identical' 1 0
 fi
 
-# Each file carries exactly one such block: a second one would mean the check
-# below compares only the first match's range.
+# Each file carries exactly two such blocks, the ESM array and the CommonJS one:
+# a third, or a reversion to one, means the snippets are no longer in step.
 for file in docs/installation.md docs/pages.md; do
     blocks=$(grep -c 'content: \[' "$file")
 
-    if [ "$blocks" -eq 1 ]; then
-        pass 0 "$file declares exactly one content array"
+    if [ "$blocks" -eq 2 ]; then
+        pass 0 "$file declares exactly two content arrays (ESM + CommonJS)"
     else
-        fail "$file declares exactly one content array" "$blocks" 1
+        fail "$file declares exactly two content arrays (ESM + CommonJS)" "$blocks" 2
     fi
 done
 
