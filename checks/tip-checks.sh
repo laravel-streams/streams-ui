@@ -49,10 +49,10 @@ check() {
 
 # --- 1. The docs Tailwind content arrays match and are not empty -------------
 #
-# docs/installation.md and docs/pages.md each carry two `content: [` blocks —
-# the ES module array and the CommonJS one. Both files must agree line for
-# line, indentation included, so a reader copying either snippet gets the same
-# scan whichever module format their app uses.
+# docs/installation.md and docs/pages.md each carry exactly one `content: [`
+# block — the ES module array. Both files must agree line for line, indentation
+# included, so a reader copying either snippet gets the same scan whichever of
+# the two pages they are reading.
 content_block() {
     sed -n '/content: \[/,/\]/p' "$1"
 }
@@ -66,15 +66,16 @@ else
     fail 'docs content arrays are present and identical' 1 0
 fi
 
-# Each file carries exactly two such blocks, the ESM array and the CommonJS one:
-# a third, or a reversion to one, means the snippets are no longer in step.
+# Each file carries exactly one such block, the ES module array: a second block
+# (a reinstated alternative module format) or none means the snippets are no
+# longer in step.
 for file in docs/installation.md docs/pages.md; do
     blocks=$(grep -c 'content: \[' "$file")
 
-    if [ "$blocks" -eq 2 ]; then
-        pass 0 "$file declares exactly two content arrays (ESM + CommonJS)"
+    if [ "$blocks" -eq 1 ]; then
+        pass 0 "$file declares exactly one content array"
     else
-        fail "$file declares exactly two content arrays (ESM + CommonJS)" "$blocks" 2
+        fail "$file declares exactly one content array" "$blocks" 1
     fi
 done
 
