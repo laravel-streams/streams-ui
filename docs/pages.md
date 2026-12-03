@@ -98,6 +98,7 @@ module.exports = {
     presets: [require('./vendor/streams/ui/tailwind.preset.js')],
     content: [
         './resources/**/*.blade.php',
+        './resources/**/*.js',
         './vendor/streams/ui/**/*.blade.php',
     ],
 }
