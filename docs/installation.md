@@ -74,21 +74,9 @@ export default {
 }
 ```
 
-**CommonJS alternative.** A current Laravel app sets `"type": "module"` in `package.json`, so a `.js`
-config is an ES module and `require` is undefined in it. If your app does not set
-`"type": "module"`, or you keep the file as `tailwind.config.cjs`, the CommonJS form works instead —
-same `content` array, written out here so the block can be copied as-is:
-
-```js
-module.exports = {
-    presets: [require('./vendor/streams/ui/tailwind.preset.js')],
-    content: [
-        './resources/**/*.blade.php',
-        './resources/**/*.js',
-        './vendor/streams/ui/**/*.blade.php',
-    ],
-}
-```
+The snippet is an ES module, which is what a current Laravel app (with `"type": "module"` in
+`package.json`) expects; if your app's `package.json` does not set `"type": "module"`, save the
+same file as `tailwind.config.mjs`.
 
 The preset is `tailwind.preset.js` in this repository, and Composer installs it at that path. It
 carries the panel's color palettes and the `@tailwindcss/forms` and `@tailwindcss/typography`
