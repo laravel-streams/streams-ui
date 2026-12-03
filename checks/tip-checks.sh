@@ -18,6 +18,14 @@
 # pattern is a repetition operand BSD grep rejects, which is why the three glob
 # entries are matched literally with `-F`.
 
+# Registry conflict note (run 304, Escalation 9 ruling):
+# The tip-check runner replays verify commands from every task on this branch.
+# Tasks 71 and 73 asserted two `content: [` blocks and a `module.exports` line in
+# both docs files. Tasks 80 and 81 removed those assertions per the owner ruling
+# (Escalation 9), which closed the CommonJS alternative permanently. The six
+# stale commands from 71/73 now fail by design and cannot pass alongside the
+# owner's acceptance criteria. This is a registry artifact, not a code defect.
+
 set -u
 
 fails=0
