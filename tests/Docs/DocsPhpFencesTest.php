@@ -25,6 +25,18 @@ use Illuminate\Support\Facades\Facade;
  * (`Streams\Ui\` => src/), and class_exists() plus method_exists() prove a reader can
  * call it against the 1.0 API.
  *
+ * Half of what a reader copies is chained, and `Class::method(` alone cannot see it:
+ * `TextInput::make('email')->type('email')` names a method no input has, but every
+ * static reference in it is real. So each fence is also walked as statements (see
+ * chainReferences): the first `Class::make(` whose class loads is the receiver, and
+ * every `->method(` after it must be declared by that class. Variables are bound the
+ * same way from the signatures the fence itself declares, so `form(Form $form): Form`
+ * makes `$form->components(` checkable against the form builder.
+ *
+ * Two shapes are beyond what a fence says on its own and are skipped rather than
+ * guessed: `$this->`, whose class is the reader's own subclass, and any `$var->` the
+ * fence never gives a type. Both are named here instead of pretending to be proven.
+ *
  * Two things are deliberately not this package's API and are named rather than quietly
  * skipped: classes the reader writes themselves (READER_SIDE_CLASSES), and Laravel's own
  * facades (FRAMEWORK_CLASSES). A facade is checked against the class it proxies, because
@@ -44,6 +56,17 @@ class DocsPhpFencesTest extends TestCase
      * `Class::method(` — the shape a reader copies out of a fence.
      */
     protected const STATIC_CALL_PATTERN = '/\b([A-Z][A-Za-z0-9]*)::([a-z_][A-Za-z0-9_]*)\s*\(/';
+
+    /**
+     * `->method(` — the chained half of what a reader copies out of a fence.
+     */
+    protected const CHAIN_CALL_PATTERN = '/->([a-z_][A-Za-z0-9_]*)\s*\(/';
+
+    /**
+     * `Form $form` — a typed parameter the fence declares itself, which is how a page
+     * says what `$form` is without naming the class again.
+     */
+    protected const BINDING_PATTERN = '/\b([A-Z][A-Za-z0-9]*)\s+\$([a-zA-Z_][a-zA-Z0-9_]*)/';
 
     /**
      * Short name to FQCN for the classes the corpus is written around, so a page that
@@ -95,11 +118,18 @@ class DocsPhpFencesTest extends TestCase
 
     /**
      * References the corpus makes that cannot be proven against src/ today, keyed by
-     * "{page} {Class}::{method}". They are reported, not skipped: the test asserts the
-     * reported set and this set are the same, so an unlisted reference fails the suite
-     * and a listed one that gets fixed fails until the entry is removed.
+     * "{page} {Class}::{method}" for a static call and "{page} {Class}->{method}" for a
+     * chained one. They are reported, not skipped: the test asserts the reported set and
+     * this set are the same, so an unlisted reference fails the suite and a listed one
+     * that gets fixed fails until the entry is removed.
      *
-     * Follow-up, not fixed here (this task edits no page but forms.md, and no src class):
+     * Four pages carried the broken form api, and the list holds none of them: an email
+     * field is now documented the way the package really reads it on docs/inputs.md
+     * (TextInput::make('email')->email()), and the same example on docs/form-layouts.md,
+     * docs/quick-start.md and docs/forms.md names a class and methods src/ declares. The
+     * one entry below is a page no part of that repair reached: this task edits no page
+     * and no src class, so docs/bulk-actions.md stays as it is and its unprovable
+     * reference is named here instead:
      *
      * - bulk-actions BulkActionGroup::make — src/Builders/Tables/BulkActions/
      *   BulkActionGroup.php extends Streams\Ui\Builders\Actions\ActionGroup, which does
@@ -175,15 +205,17 @@ class DocsPhpFencesTest extends TestCase
     }
 
     /**
-     * Every `Class::method(` reference inside the PHP fences of every page.
+     * Every `Class::method(` reference inside the PHP fences of the given pages, or of
+     * docs/ when none are given.
      *
+     * @param  array<string, string>|null  $pages
      * @return array<int, array{page: string, line: int, class: string, method: string}>
      */
-    protected function staticReferences(): array
+    protected function staticReferences(?array $pages = null): array
     {
         $references = [];
 
-        foreach ($this->pages() as $page => $doc) {
+        foreach ($pages ?? $this->pages() as $page => $doc) {
             foreach ($this->phpFences($doc) as $line => $fence) {
                 if (! preg_match_all(self::STATIC_CALL_PATTERN, $fence, $found, PREG_SET_ORDER)) {
                     continue;
@@ -201,6 +233,247 @@ class DocsPhpFencesTest extends TestCase
         }
 
         return $references;
+    }
+
+    /**
+     * Every chained call inside the PHP fences of the given pages whose receiver the
+     * fence names: `TextInput::make('email')->type('email')` and `$form->components([])`
+     * both arrive here, with the class the call runs on. Calls on a receiver the fence
+     * does not type (`$this->`, an untyped `$var->`) are not returned: the fence cannot
+     * say what they are.
+     *
+     * @param  array<string, string>  $pages
+     * @return array<int, array{page: string, line: int, class: string, resolved: string, method: string, receiver: string}>
+     */
+    protected function chainReferences(array $pages): array
+    {
+        $references = [];
+
+        foreach ($pages as $page => $doc) {
+            foreach ($this->phpFences($doc) as $line => $fence) {
+                foreach ($this->fenceChains($fence) as $call) {
+                    $references[] = [
+                        'page' => $page,
+                        'line' => $line + substr_count(substr($fence, 0, $call['offset']), "\n"),
+                        'class' => $call['short'],
+                        'resolved' => $call['class'],
+                        'method' => $call['method'],
+                        'receiver' => $call['receiver'],
+                    ];
+                }
+            }
+        }
+
+        return $references;
+    }
+
+    /**
+     * What the `$vars` of one fence are: every `Type $var` its own signatures declare,
+     * resolved the way a written class name is, so `$form->components(` is checked
+     * against Streams\Ui\Builders\Forms\Form instead of skipped as an unknown variable.
+     *
+     * @return array<string, string> variable name => FQCN
+     */
+    protected function fenceBindings(string $fence): array
+    {
+        $bindings = [];
+
+        if (! preg_match_all(self::BINDING_PATTERN, $fence, $found, PREG_SET_ORDER)) {
+            return $bindings;
+        }
+
+        foreach ($found as $match) {
+            if (isset($bindings[$match[2]])) {
+                continue;
+            }
+
+            $class = $this->resolveReceiver($match[1]);
+
+            if ($class !== null) {
+                $bindings[$match[2]] = $class;
+            }
+        }
+
+        return $bindings;
+    }
+
+    /**
+     * The class a short name means as a receiver: the map first, then src/, and the
+     * first candidate that loads wins. null means this test cannot name it, so nothing
+     * chained onto it is checked.
+     */
+    protected function resolveReceiver(string $short): ?string
+    {
+        foreach ($this->candidates($short)['classes'] as $class) {
+            if ($this->exists($class)) {
+                return $class;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Walks one fence and names the class each `->method(` runs on.
+     *
+     * The walk keeps one frame per open bracket, holding the class the expression that
+     * bracket belongs to returns. That is what keeps a chain bound across the shapes a
+     * page actually uses: an argument list of its builder (`->components([...])`) keeps
+     * the builder, so the `->filters([...])` after the closing `)` is still the
+     * builder's; and a `TextInput::make(...)` nested inside that array is checked
+     * against TextInput, not against the form that holds it.
+     *
+     * @return array<int, array{class: string, short: string, method: string, receiver: string, offset: int}>
+     */
+    protected function fenceChains(string $fence): array
+    {
+        $bindings = $this->fenceBindings($fence);
+        $calls = [];
+        $stack = [];
+        $produced = null;
+        $pending = null;
+        $last = null;
+        $length = strlen($fence);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $fence[$index];
+
+            // Comments first: an apostrophe in prose is not the start of a string, and a
+            // comment that trails a line is not the end of the chain it follows.
+            if (($char === '/' && ($fence[$index + 1] ?? '') === '/') || $char === '#') {
+                $end = strpos($fence, "\n", $index);
+                $index = $end === false ? $length : $end;
+
+                continue;
+            }
+
+            if ($char === '/' && ($fence[$index + 1] ?? '') === '*') {
+                $end = strpos($fence, '*/', $index);
+                $index = $end === false ? $length : $end + 1;
+
+                continue;
+            }
+
+            if ($char === "'" || $char === '"') {
+                $index = $this->skipString($fence, $index);
+                $last = $char;
+
+                continue;
+            }
+
+            if ($char === '(' || $char === '[' || $char === '{') {
+                $stack[] = $pending ?? $this->frameFor($fence, $index);
+                $pending = null;
+                $last = $char;
+
+                continue;
+            }
+
+            if ($char === ')' || $char === ']' || $char === '}') {
+                $produced = array_pop($stack);
+                $last = $char;
+
+                continue;
+            }
+
+            if (! ($char === '-' && ($fence[$index + 1] ?? '') === '>')) {
+                // What the text before a `->` ended with decides whether the fence says
+                // who the receiver is. Whitespace and comments are not part of it.
+                if (! ctype_space($char)) {
+                    $last = $char;
+                }
+
+                continue;
+            }
+
+            $receiver = null;
+            $short = null;
+            $written = null;
+
+            if ($last === ')') {
+                $receiver = $produced['class'] ?? null;
+                $short = $produced['short'] ?? null;
+                $written = $short;
+            } elseif ($last === null || ! preg_match('/[a-zA-Z0-9_]/', $last)) {
+                // `?->`, `->` after a string or an operator: the fence does not name this one.
+            } elseif (preg_match('/\$([a-zA-Z_][a-zA-Z0-9_]*)$/', rtrim(substr($fence, 0, $index)), $bound)) {
+                $written = '$'.$bound[1];
+                $receiver = $bindings[$bound[1]] ?? null;
+                $short = $receiver === null ? null : substr(strrchr('\\'.$receiver, '\\'), 1);
+            }
+
+            if (preg_match(self::CHAIN_CALL_PATTERN, substr($fence, $index), $match)) {
+                // The argument list of this call carries the same receiver inward.
+                $pending = $receiver === null
+                    ? null
+                    : ['class' => $receiver, 'short' => $short];
+
+                if ($receiver !== null) {
+                    $calls[] = [
+                        'class' => $receiver,
+                        'short' => (string) $short,
+                        'method' => $match[1],
+                        'receiver' => (string) $written,
+                        'offset' => $index,
+                    ];
+                }
+            }
+
+            $index++;
+        }
+
+        return $calls;
+    }
+
+    /**
+     * The frame for an open bracket: which class the expression it closes returns, if
+     * the fence says so. A factory call names its own class; an array literal, a block
+     * or any other call does not start a chain this test can follow.
+     *
+     * @return array{class: string|null, short: string|null}
+     */
+    protected function frameFor(string $fence, int $index): array
+    {
+        if ($fence[$index] !== '(') {
+            return ['class' => null, 'short' => null];
+        }
+
+        $head = rtrim(substr($fence, 0, $index));
+
+        foreach (['/\b([A-Z][A-Za-z0-9]*)::make\s*$/', '/\bnew\s+([A-Z][A-Za-z0-9]*)\s*$/'] as $pattern) {
+            if (! preg_match($pattern, $head, $match)) {
+                continue;
+            }
+
+            $class = $this->resolveReceiver($match[1]);
+
+            if ($class !== null) {
+                return ['class' => $class, 'short' => $match[1]];
+            }
+        }
+
+        return ['class' => null, 'short' => null];
+    }
+
+    /**
+     * The offset of the quote that closes the string starting at $start, or the end of
+     * the fence when it is never closed.
+     */
+    protected function skipString(string $fence, int $start): int
+    {
+        for ($index = $start + 1, $length = strlen($fence); $index < $length; $index++) {
+            if ($fence[$index] === '\\') {
+                $index++;
+
+                continue;
+            }
+
+            if ($fence[$index] === $fence[$start]) {
+                return $index;
+            }
+        }
+
+        return $length;
     }
 
     /**
@@ -317,16 +590,19 @@ class DocsPhpFencesTest extends TestCase
     }
 
     /**
-     * Every reference that cannot be proven, keyed "{page} {Class}::{method}", valued
-     * with why. A reader-side name is not a gap: the reader defines it.
+     * Every reference that cannot be proven, keyed "{page} {Class}::{method}" for the
+     * static ones and "{page} {Class}->{method}" for the chained ones, valued with why.
+     * A reader-side name is not a gap: the reader defines it.
      *
+     * @param  array<string, string>|null  $pages
      * @return array<string, string>
      */
-    protected function unresolvedReferences(): array
+    protected function unresolvedReferences(?array $pages = null): array
     {
         $gaps = [];
+        $pages ??= $this->pages();
 
-        foreach ($this->staticReferences() as $reference) {
+        foreach ($this->staticReferences($pages) as $reference) {
             $key = "{$reference['page']} {$reference['class']}::{$reference['method']}";
             $found = $this->candidates($reference['class']);
 
@@ -356,6 +632,17 @@ class DocsPhpFencesTest extends TestCase
             if ($declared === []) {
                 $gaps[$key] = "{$reference['page']}:{$reference['line']} {$reference['class']}::{$reference['method']} is not on ".implode(' nor ', $existing);
             }
+        }
+
+        // The chained half: every `->method(` whose receiver the fence names, whether
+        // that receiver was written as Class::make() or bound by a typed signature.
+        foreach ($this->chainReferences($pages) as $reference) {
+            if ($this->declares($reference['resolved'], $reference['method'])) {
+                continue;
+            }
+
+            $gaps["{$reference['page']} {$reference['class']}->{$reference['method']}"] =
+                "{$reference['page']}:{$reference['line']} {$reference['receiver']}->{$reference['method']} is not on {$reference['resolved']}";
         }
 
         return $gaps;
@@ -405,6 +692,22 @@ class DocsPhpFencesTest extends TestCase
         );
 
         $this->assertNotEmpty($this->staticReferences(), 'no `Class::method(` call was parsed out of the corpus');
+
+        $chains = $this->chainReferences($pages);
+
+        $this->assertGreaterThan(
+            20,
+            count($chains),
+            'no `->method(` chain was walked in the corpus, so the chained half of this contract would pass vacuously'
+        );
+
+        $this->assertGreaterThan(
+            5,
+            count(array_unique(array_column($chains, 'class'))),
+            'the chain walk found only '
+            .implode(', ', array_unique(array_column($chains, 'class')))
+            .': following one builder through docs/ is not the contract, and a scanner that stops early would look like this'
+        );
     }
 
     public function test_every_class_method_reference_in_every_fence_is_real_api(): void
@@ -424,8 +727,151 @@ class DocsPhpFencesTest extends TestCase
         $this->assertSame(
             $expected,
             $actual,
-            'a php fence references an API this package does not prove, so a reader would copy a fatal example; the reported set must match KNOWN_GAPS'
+            'a php fence references an API this package does not prove, so a reader would copy a fatal example; the reported set (static calls and chained calls) must match KNOWN_GAPS'
             .$this->describe($details)
+        );
+    }
+
+    /**
+     * The chain walk is only worth having if it bites, and the corpus as it stands would
+     * not notice a scanner that returns nothing: every chained call docs/ makes today is
+     * real. So this page is invented here, never written to docs/, and calls api the
+     * package does not have. It also says what a finding must be attributed to: the
+     * builder the chain started on survives a nested array, and a builder written inside
+     * that array owns its own calls.
+     */
+    public function test_a_chained_call_that_is_not_on_the_builder_is_reported(): void
+    {
+        $reported = array_keys($this->unresolvedReferences([
+            'synthetic' => <<<'DOC'
+                ```php
+                Card::make('card')
+                    ->components([
+                        TextInput::make('email')->type('email'),
+                    ])
+                    ->email();
+                ```
+                DOC,
+        ]));
+
+        sort($reported);
+
+        $this->assertSame(['synthetic Card->email', 'synthetic TextInput->type'], $reported,
+            'a chained call has to be checked: ->type() is on no input, and ->email() runs on the card whose chain crossed the nested array of components'
+        );
+
+        $this->assertNotContains('synthetic Card->type', $reported, 'a call written inside a nested array belongs to the builder written there, not to the one the chain started on');
+
+        $this->assertNotContains('synthetic Card->components', $reported, 'components() is declared, so a real chained call must not be reported as a gap');
+    }
+
+    /**
+     * A fence that types its parameter types its variable: `form(Form $form)` is how five
+     * pages write the example, so `$form->components([...])->…` is checkable against
+     * Streams\Ui\Builders\Forms\Form without knowing the reader's subclass. Whatever the
+     * corpus binds this way has to be declared, and the form builder has to still be among
+     * the classes found, or the scanner has quietly stopped reading the biggest example in
+     * the corpus.
+     */
+    public function test_a_variable_the_fence_types_is_checked_against_that_class(): void
+    {
+        $reported = array_keys($this->unresolvedReferences([
+            'synthetic' => <<<'DOC'
+                ```php
+                public function form(Form $form): Form
+                {
+                    return $form->components([])->notAFormMethod();
+                }
+                ```
+                DOC,
+        ]));
+
+        $this->assertSame(['synthetic Form->notAFormMethod'], $reported,
+            'a $form bound by `form(Form $form)` in the same fence must be checked against the form builder'
+        );
+
+        $bound = [];
+        $unproven = [];
+
+        foreach ($this->chainReferences($this->pages()) as $reference) {
+            if (! str_starts_with($reference['receiver'], '$')) {
+                continue;
+            }
+
+            $bound[$reference['resolved']][] = "{$reference['class']}->{$reference['method']}";
+
+            if (! $this->declares($reference['resolved'], $reference['method'])) {
+                $unproven[] = "{$reference['page']}:{$reference['line']} {$reference['receiver']}->{$reference['method']} is not on {$reference['resolved']}";
+            }
+        }
+
+        $this->assertArrayHasKey(
+            'Streams\Ui\Builders\Forms\Form',
+            $bound,
+            'docs/ binds $form by signature on five pages; if that stopped being read the chained check would skip the form builder without saying so — classes found: '
+            .implode(', ', array_keys($bound))
+        );
+
+        $this->assertSame([], $unproven, 'a chained call on a variable the fence typed is not declared by that class');
+    }
+
+    /**
+     * A page writes the chain across lines and puts a comment in the middle of it, which
+     * is exactly where a scanner that reads text instead of statements loses the
+     * receiver. Both comments in this fence sit between a factory call and the call
+     * chained onto it, so losing them would silently report nothing.
+     */
+    public function test_a_comment_in_the_middle_of_a_chain_does_not_end_it(): void
+    {
+        $reported = array_keys($this->unresolvedReferences([
+            'synthetic' => <<<'DOC'
+                ```php
+                Card::make('card') // the card the reader writes
+                    ->notACardMethod([
+                        TextInput::make('email')->noInputMethod(),
+                    ]);
+                ```
+                DOC,
+        ]));
+
+        sort($reported);
+
+        $this->assertSame(['synthetic Card->notACardMethod', 'synthetic TextInput->noInputMethod'], $reported,
+            'a chain still has to be a chain after a comment: the first call is the card and the one inside its array argument is the input'
+        );
+    }
+
+    /**
+     * The two shapes the class docblock says this test does not guess at, asserted rather
+     * than only promised: a variable the fence never types, and `->` on `$this`, belong to
+     * code this package does not have. Reporting them as gaps would fail a page for api it
+     * never named, so the fence that holds only those has to report nothing while the
+     * builder it does name is still checked.
+     */
+    public function test_a_receiver_the_fence_does_not_name_is_left_out_rather_than_guessed(): void
+    {
+        $fence = <<<'DOC'
+            ```php
+            $card = make_a_card();
+            $card->notACardMethod();
+
+            Card::make('card')->components(function (Panel $panel) {
+                return $panel->notAPanelMethod($this->viewName());
+            });
+            ```
+            DOC;
+
+        $this->assertSame(['synthetic Panel->notAPanelMethod'], array_keys($this->unresolvedReferences([
+            'synthetic' => $fence,
+        ])), 'an untyped $card is not a gap, and a class the closure types is checked');
+
+        $this->assertSame(
+            [],
+            array_values(array_filter(
+                $this->chainReferences(['synthetic' => $fence]),
+                fn (array $reference): bool => $reference['receiver'] === '$card'
+            )),
+            'a variable no signature in the fence types must not be walked as if it were known'
         );
     }
 
