@@ -65,10 +65,9 @@ trait HasBulkActions
 
     protected function mergeCachedFlatBulkActions(array $actions): void
     {
-        $this->flatBulkActions = [
-            ...$this->flatBulkActions,
-            ...$actions,
-        ];
+        foreach ($actions as $action) {
+            $this->flatBulkActions[$action->getName()] = $action;
+        }
     }
 
     public function checkIfRecordIsSelectableUsing(?\Closure $callback): static
