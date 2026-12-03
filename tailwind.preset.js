@@ -9,6 +9,7 @@ try {
     if (e.code !== 'MODULE_NOT_FOUND') {
         throw e
     }
+    console.warn('streams-ui preset: @tailwindcss/forms not found. Run: npm install -D @tailwindcss/forms')
     forms = () => {}
 }
 
@@ -19,6 +20,7 @@ try {
     if (e.code !== 'MODULE_NOT_FOUND') {
         throw e
     }
+    console.warn('streams-ui preset: @tailwindcss/typography not found. Run: npm install -D @tailwindcss/typography')
     typography = () => {}
 }
 
