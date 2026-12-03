@@ -116,6 +116,13 @@ check 'tailwind.preset.js content glob points at vendor/streams/ui' 0 \
 check 'tailwind.preset.js content glob is not the old vendor/ui path' 1 \
     grep -qF './vendor/ui/**/*.blade.php' tailwind.preset.js
 
+# The plugin requires are bare: a missing plugin package must fail the build with
+# Node's own MODULE_NOT_FOUND error instead of warning and continuing with a no-op
+# plugin, which builds an unstyled panel. The check above already evaluates the
+# preset with node, so node_modules is present whenever this file runs.
+check 'tailwind.preset.js has no plugin fallback guard' 1 \
+    grep -q 'try {' tailwind.preset.js
+
 # --- 5. Tests write nothing outside the suite, views ship no dead lines ------
 check 'the suite tests name no scratch path in the system temp dir' 1 \
     grep -q 'sys_get_temp_dir' tests/Feature/PanelPageStylesheetTest.php tests/UiServiceProviderTest.php
