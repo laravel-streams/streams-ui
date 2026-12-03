@@ -658,6 +658,29 @@ class DocsPhpFencesTest extends TestCase
         return "\n  - ".implode("\n  - ", $findings);
     }
 
+    /**
+     * The ids of the given pages whose text calls `->input(` — the call no builder in
+     * this package declares, and the one three pages used to document. It is the whole
+     * of the contract below, held apart from the corpus, so the negative control can run
+     * it over a page that does bring the broken call back. A page that calls nothing, or
+     * that writes the working form (`TextInput::make('email')->email()`), is not returned.
+     *
+     * @param  array<string, string>  $pages
+     * @return string[]
+     */
+    protected function pagesCallingInput(array $pages): array
+    {
+        $offenders = [];
+
+        foreach ($pages as $id => $doc) {
+            if (strpos($doc, '->input(') !== false) {
+                $offenders[] = (string) $id;
+            }
+        }
+
+        return $offenders;
+    }
+
     public function test_the_corpus_is_read_including_every_page_that_showed_the_broken_example(): void
     {
         $path = $this->docsPath();
@@ -905,19 +928,45 @@ class DocsPhpFencesTest extends TestCase
 
     public function test_no_docs_page_calls_the_input_method(): void
     {
-        $offenders = [];
-
-        foreach ($this->pages() as $id => $doc) {
-            if (strpos($doc, '->input(') !== false) {
-                $offenders[] = "docs/{$id}.md";
-            }
-        }
+        $offenders = $this->pagesCallingInput($this->pages());
 
         $this->assertSame(
             [],
             $offenders,
             'no builder in this package declares input(), so no page may call it: Field is a layout element and inputs go straight into components()'
-            .$this->describe($offenders)
+            .$this->describe(array_map(
+                fn (string $id): string => "docs/{$id}.md",
+                $offenders
+            ))
+        );
+    }
+
+    /**
+     * The corpus check above reads only docs/, so on its own it cannot tell a clean
+     * corpus from a check that stopped looking: it would report [] the same way for a
+     * helper that returns nothing. This page is invented here, never written to docs/,
+     * and brings the broken call back, so the helper has to name it — and has to keep
+     * quiet about the page beside it that writes an email input the way the package
+     * reads it. The last assertion runs the same helper over the corpus it is meant to
+     * prove, so a helper that only answers the synthetic page is caught too.
+     */
+    public function test_the_no_input_check_reports_a_page_that_brings_the_broken_call_back(): void
+    {
+        $reported = $this->pagesCallingInput([
+            'clean' => <<<'DOC'
+                ```php
+                TextInput::make('email')->email(),
+                ```
+                DOC,
+            'synthetic' => "Field::make('email')->input(TextInput::make('email'))",
+        ]);
+
+        $this->assertSame(['synthetic'], $reported,
+            'the broken call was Field::make(...)->input(...): the check has to report the page that brings it back and no other'
+        );
+
+        $this->assertSame([], $this->pagesCallingInput($this->pages()),
+            'the same helper must still read the corpus clean, or the negative control proves nothing about the contract'
         );
     }
 
